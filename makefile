@@ -1,6 +1,10 @@
 #
 # AVXDD.SYS + AVXCTL.EXE  (OpenWatcom wmake, Drv32 kit, MiniDDK)
 #
+OS2TK = E:\OS2TK45
+%DDK = $(OS2TK)\miniddk
+%DRV32KIT = $(OS2TK)\drv32\kit
+
 !ifndef %WATCOM
 !error WATCOM must be set in the environment.
 !endif
@@ -26,7 +30,7 @@ VERSION=1.00
 
 %PATH=$(DRV32KIT);$(DDK)\base\TOOLS;$(WATCOM)\BINP;$(WATCOM)\BINW;
 %INCLUDE=.;$(DRV32KIT);$(WATCOM)\H;$(WATCOM)\H\OS2;$(DDK)\base\h;$(DDK)\base32\h;$(DDK)\base\inc;
-%LIB=$(WATCOM)\lib386;$(WATCOM)\lib386\os2;$(DDK)\base32\LIB;
+%LIB=$(WATCOM)\lib386;$(WATCOM)\lib386\os2;$(DDK)\base32\LIB;$(OS2TK)\lib;
 
 C32DRVFLAGS=-q -bt=os2 -6s -obilmr -s -ze -zl -zq -zfp -zgp -ms -wx -zp4 -za99
 AFLAGS=-q -6p -bt=os2 -wx -d1
@@ -63,12 +67,13 @@ avxdd.sys: $(DRVOBJS) makefile $(DRV32KIT)\Drv32.lib
   @%append avxdd.lrf library $(DRV32KIT)\Drv32.lib
   @%append avxdd.lrf library $(DDK)\base32\lib\kee.lib
   @%append avxdd.lrf library $(DDK)\base\lib\os2386p.lib
+  @%append avxdd.lrf library $(OS2TK)\lib\os2386.lib
   wlink @avxdd.lrf
   @%erase avxdd.lrf
 
 avxctl.exe: avxctl.c avxdd.h
   wcc386 $(APPFLAGS) avxctl.c
-  wlink name avxctl.exe system os2v2 file avxctl.obj option quiet
+  wlink name avxctl.exe system os2v2 file avxctl.obj library $(OS2TK)\lib\os2386.lib option quiet
 
 clean: .symbolic
   @if exist *.obj @del *.obj

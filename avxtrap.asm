@@ -117,7 +117,7 @@ g_fExt          dd 0                    ; 1 = AVX-512 / XSAVE path (set at init)
 ; #UD (vector 6) handler.  Entered through the original gate type (interrupt
 ; or trap gate), from any privilege level, possibly on a 16-bit stack.
 ;-----------------------------------------------------------------------------
-        align   16
+        align   4                       ; _TEXT is dword-aligned under .model flat
 AvxUdHandler proc near
         push    ds
         push    es
