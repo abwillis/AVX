@@ -98,6 +98,7 @@ static ULONG       g_ulExtError;
 static ULONG       g_ulExtArea;      /* XSAVE area bytes (ext path)       */
 static ULONG       g_ulCpuSig;       /* feature signature of the init CPU */
 static ULONG       g_ulCpuSigArea;   /* ... and its XSAVE area size        */
+static int         g_iKadrRc;        /* FindKernelAddresses return value  */
 
 /* ---------------------------------------------------------------------- */
 static ULONG ApicId(void)
@@ -423,7 +424,14 @@ static void StrategyInit(REQPACKET *prp)
     DetectFlat();
     if (!(g_ulState & AVXS_FLAT_OK) && !g_ulLastError) g_ulLastError = AVXE_NOTFLAT;
 
-    if (!FindKernelAddresses(&g_Kadr) && g_Kadr.C32 && g_Kadr.C32size) {
+    /* The return value of FindKernelAddresses is not documented in
+     * Dev32lib.h and has been seen non-zero with C32/C16 filled in.  Accept
+     * the result when the 32-bit code object is plausible; the CRC, survey
+     * and /K: check all depend on it being right. */
+    memset(&g_Kadr, 0, sizeof(g_Kadr));
+    g_iKadrRc = FindKernelAddresses(&g_Kadr);
+    if (g_Kadr.C32 && g_Kadr.C32size && g_Kadr.C32size < 0x01000000UL &&
+        g_Kadr.C32 + g_Kadr.C32size > g_Kadr.C32) {
         g_ulState |= AVXS_KADR_OK;
         g_ulKernCrc = AvxCrc32((const UCHAR *)g_Kadr.C32, g_Kadr.C32size);
         SurveyObject(0, g_Kadr.C32, g_Kadr.C32size);
@@ -440,6 +448,8 @@ static void StrategyInit(REQPACKET *prp)
 
     iprintf("AVXDD: state %lx err %lu krnl crc %08lx, %lu candidate sites, %lu configured\n",
             g_ulState, g_ulLastError, g_ulKernCrc, g_cSurvey, g_cCfg);
+    iprintf("AVXDD: FindKernelAddresses rc %d C32 %08lx/%lx C16 %08lx/%lx\n",
+            g_iKadrRc, g_Kadr.C32, g_Kadr.C32size, g_Kadr.C16, g_Kadr.C16size);
     if (g_fVerbose && g_ulSiteError)
         iprintf("AVXDD: sites not usable, error %lu\n", g_ulSiteError);
     if (g_fExt)
